@@ -15,9 +15,10 @@ struct RootView: View {
         case .authenticated:
             ContentView()
                 .environment(transactionStore)
+                .environment(authStore)
                 .sheet(isPresented: $showQuickAdd) {
                     QuickAddView(isPresented: $showQuickAdd)
-                        .environment(transactionStore)
+                        .environment(authStore)
                 }
                 .onOpenURL { url in
                     if url.scheme == "expensemanager" && url.host == "quickadd" {

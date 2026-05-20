@@ -1,8 +1,11 @@
+import Dependencies
 import SwiftUI
 
 struct QuickAddView: View {
     @Binding var isPresented: Bool
-    @Environment(TransactionStore.self) private var store
+    @Environment(AuthStore.self) private var authStore
+
+    @ObservationIgnored @Dependency(\.transactionClient) private var transactionClient
 
     @State private var amountText = ""
     @State private var selectedCategory = ""
@@ -161,8 +164,14 @@ struct QuickAddView: View {
 
     private func logExpense() {
         guard let amount = parsedAmount, !effectiveCategory.isEmpty else { return }
+        guard case .authenticated(let userID) = authStore.phase else { return }
+
         CategoryPersistence.save(effectiveCategory)
-        store.add(Transaction(amount: amount, category: effectiveCategory))
+
+        Task {
+            await transactionClient.logTransaction(userID, amount, effectiveCategory)
+        }
+
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         isPresented = false
     }
@@ -190,6 +199,6 @@ private struct LogButtonStyle: ButtonStyle {
     Color.clear
         .sheet(isPresented: $shown) {
             QuickAddView(isPresented: $shown)
-                .environment(TransactionStore())
+                .environment(AuthStore())
         }
 }

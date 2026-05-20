@@ -1,35 +1,63 @@
 import Foundation
+import SwiftUI
 
-struct Transaction: Identifiable, Codable {
+nonisolated enum TransactionStatus: String, Codable, Sendable {
+    case safe
+    case warning
+    case block
+
+    var color: Color {
+        switch self {
+        case .safe: .green
+        case .warning: .orange
+        case .block: .red
+        }
+    }
+}
+
+nonisolated enum SyncState: Codable, Sendable {
+    case pending
+    case synced
+    case failed
+}
+
+nonisolated struct Transaction: Identifiable, Codable, Sendable {
     let id: UUID
     let amount: Double
-    let category: String
-    let timestamp: Date
+    let note: String?
+    var status: TransactionStatus?
+    var wasAware: Bool?
+    var awarenessNote: String?
+    let createdAt: Date
+    var syncState: SyncState
 
-    nonisolated init(amount: Double, category: String, id: UUID = UUID(), timestamp: Date = Date()) {
+    nonisolated init(amount: Double, note: String?, id: UUID = UUID(), createdAt: Date = .now) {
         self.id = id
         self.amount = amount
-        self.category = category
-        self.timestamp = timestamp
+        self.note = note
+        self.status = nil
+        self.wasAware = nil
+        self.awarenessNote = nil
+        self.createdAt = createdAt
+        self.syncState = .pending
     }
 
-    private enum CodingKeys: String, CodingKey {
-        case id, amount, category, timestamp
-    }
-
-    nonisolated init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(UUID.self, forKey: .id)
-        amount = try container.decode(Double.self, forKey: .amount)
-        category = try container.decode(String.self, forKey: .category)
-        timestamp = try container.decode(Date.self, forKey: .timestamp)
-    }
-
-    nonisolated func encode(to encoder: any Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(id, forKey: .id)
-        try container.encode(amount, forKey: .amount)
-        try container.encode(category, forKey: .category)
-        try container.encode(timestamp, forKey: .timestamp)
+    nonisolated init(
+        id: UUID,
+        amount: Double,
+        note: String?,
+        status: TransactionStatus?,
+        wasAware: Bool?,
+        awarenessNote: String?,
+        createdAt: Date
+    ) {
+        self.id = id
+        self.amount = amount
+        self.note = note
+        self.status = status
+        self.wasAware = wasAware
+        self.awarenessNote = awarenessNote
+        self.createdAt = createdAt
+        self.syncState = .synced
     }
 }
