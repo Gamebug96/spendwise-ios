@@ -29,6 +29,7 @@ private enum TransactionClientKey: DependencyKey {
 
     nonisolated static var testValue: TransactionClient {
         TransactionClient(
+            loadTransactions: unimplemented("TransactionClient.loadTransactions"),
             logTransaction: unimplemented("TransactionClient.logTransaction"),
             retryTransaction: unimplemented("TransactionClient.retryTransaction")
         )

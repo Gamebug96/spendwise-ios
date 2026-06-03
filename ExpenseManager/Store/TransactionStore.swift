@@ -37,6 +37,13 @@ final class TransactionStore {
         latestSnapshot = snapshot
     }
 
+    /// Replaces the transaction list with server state, preserving any in-flight
+    /// optimistic (pending) entries at the top that haven't been confirmed yet.
+    func replaceTransactions(_ serverTransactions: [Transaction]) {
+        let pending = transactions.filter { $0.syncState == .pending }
+        transactions = pending + serverTransactions
+    }
+
     func reset() {
         transactions = []
         latestSnapshot = nil

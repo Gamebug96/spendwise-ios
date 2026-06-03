@@ -29,7 +29,11 @@ struct ContentView: View {
             }
             .navigationTitle("Expenses")
         }
-        .task { await loadSummary() }
+        .task {
+            async let summary: Void = loadSummary()
+            async let transactions: Void = loadTransactions()
+            _ = await (summary, transactions)
+        }
         .task(id: authStore.phase) { await drain() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -213,6 +217,11 @@ struct ContentView: View {
         } catch {
             summaryLoadFailed = true
         }
+    }
+
+    private func loadTransactions() async {
+        guard case .authenticated(let userID) = authStore.phase else { return }
+        await transactionClient.loadTransactions(userID)
     }
 
     private func drain() async {
