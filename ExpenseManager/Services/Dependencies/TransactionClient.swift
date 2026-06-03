@@ -12,8 +12,8 @@ extension TransactionClient {
         Self(
             loadTransactions: { userID in
                 do {
-                    let dtos = try await apiClient.getTransactions(userID)
-                    let transactions = dtos.map { $0.toDomain() }
+                    let response = try await apiClient.getTransactions(userID)
+                    let transactions = response.transactions.map { $0.toDomain() }
                     await store.replaceTransactions(transactions)
                 } catch {
                     // Non-fatal: if load fails, in-session transactions still work

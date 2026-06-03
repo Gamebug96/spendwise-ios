@@ -50,6 +50,13 @@ nonisolated struct LoginResponse: Decodable, Sendable {
 
 // MARK: - Transaction API Models
 
+/// Response wrapper for GET /users/{id}/transactions — current cycle only.
+nonisolated struct TransactionListResponseDTO: Decodable, Sendable {
+    let cycleStartDate: String
+    let cycleEndDate: String
+    let transactions: [TransactionResponseDTO]
+}
+
 nonisolated struct TransactionCreateRequest: Encodable, Sendable {
     let amount: Double
     let note: String?
@@ -120,7 +127,7 @@ struct APIClient: Sendable {
     var register: @Sendable (UserCreateRequest) async throws -> UserResponse
     var updateUser: @Sendable (UUID, UserUpdateRequest) async throws -> UserResponse
     var getSummary: @Sendable (UUID) async throws -> SummaryResponse
-    var getTransactions: @Sendable (UUID) async throws -> [TransactionResponseDTO]
+    var getTransactions: @Sendable (UUID) async throws -> TransactionListResponseDTO
     var createTransaction: @Sendable (UUID, TransactionCreateRequest) async throws -> TransactionCreateAPIResponse
 }
 
@@ -242,7 +249,7 @@ extension APIClient {
                 switch http.statusCode {
                 case 200:
                     do {
-                        return try decoder.decode([TransactionResponseDTO].self, from: data)
+                        return try decoder.decode(TransactionListResponseDTO.self, from: data)
                     } catch {
                         throw APIError.decodingError(error)
                     }
