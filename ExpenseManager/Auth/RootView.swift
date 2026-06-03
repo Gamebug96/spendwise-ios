@@ -1,9 +1,12 @@
+import Dependencies
 import SwiftUI
 
 struct RootView: View {
     @Environment(AuthStore.self) var authStore
     @Environment(TransactionStore.self) var transactionStore
     @Environment(\.scenePhase) private var scenePhase
+
+    @ObservationIgnored @Dependency(\.appSignalsClient) private var appSignalsClient
 
     @State private var showQuickAdd = false
 
@@ -45,9 +48,7 @@ struct RootView: View {
     }
 
     private func checkQuickAddPending() {
-        guard let ud = UserDefaults(suiteName: PendingTransactions.appGroupID),
-              ud.bool(forKey: "quickAddPending") else { return }
-        ud.set(false, forKey: "quickAddPending")
+        guard appSignalsClient.consumeQuickAddRequest() else { return }
         showQuickAdd = true
     }
 }

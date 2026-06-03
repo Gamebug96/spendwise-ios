@@ -32,4 +32,13 @@ final class TransactionStore {
     func add(_ transaction: Transaction) {
         transactions.insert(transaction, at: 0)
     }
+
+    func updateSnapshot(_ snapshot: BudgetSnapshot) {
+        latestSnapshot = snapshot
+    }
+
+    func reset() {
+        transactions = []
+        latestSnapshot = nil
+    }
 }
