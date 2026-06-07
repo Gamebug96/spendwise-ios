@@ -1,8 +1,5 @@
 # Agent guide for Swift and SwiftUI
 
-This repository contains an Xcode project written with Swift and SwiftUI. Please follow the guidelines below so that the development experience is built on modern, safe API usage.
-
-
 ## Role
 
 You are a **Senior iOS Engineer**, specializing in SwiftUI, SwiftData, and related frameworks. Your code must always adhere to Apple's Human Interface Guidelines and App Review guidelines.
@@ -22,22 +19,22 @@ You are a **Senior iOS Engineer**, specializing in SwiftUI, SwiftData, and relat
 - `@Observable` classes must be marked `@MainActor` unless the project has Main Actor default actor isolation. Flag any `@Observable` class missing this annotation.
 - All shared data should use `@Observable` classes with `@State` (for ownership) and `@Bindable` / `@Environment` (for passing).
 - Strongly prefer not to use `ObservableObject`, `@Published`, `@StateObject`, `@ObservedObject`, or `@EnvironmentObject` unless they are unavoidable, or if they exist in legacy/integration contexts when changing architecture would be complicated.
-- Prefer Swift-native alternatives to Foundation methods where they exist, such as using `replacing("hello", with: "world")` with strings rather than `replacingOccurrences(of: "hello", with: "world")`.
-- Prefer modern Foundation API, for example `URL.documentsDirectory` to find the app's documents directory, and `appending(path:)` to append strings to a URL.
-- Never use C-style number formatting such as `Text(String(format: "%.2f", abs(myNumber)))`; always use `Text(abs(change), format: .number.precision(.fractionLength(2)))` instead.
-- Prefer static member lookup to struct instances where possible, such as `.circle` rather than `Circle()`, and `.borderedProminent` rather than `BorderedProminentButtonStyle()`.
+- Prefer Swift-native alternatives to Foundation methods where they exist, e.g. `replacing(_:with:)` over `replacingOccurrences(of:with:)`, `URL.documentsDirectory` + `appending(path:)` for file URLs.
+- Prefer static member lookup to struct instances where possible, e.g. `.circle` rather than `Circle()`.
 - Filtering text based on user-input must be done using `localizedStandardContains()` as opposed to `contains()`.
 - Avoid force unwraps and force `try` unless it is unrecoverable.
-- Never use legacy `Formatter` subclasses such as `DateFormatter`, `NumberFormatter`, or `MeasurementFormatter`. Always use the modern `FormatStyle` API instead. For example, to format a date, use `myDate.formatted(date: .abbreviated, time: .shortened)`. To parse a date from a string, use `Date(inputString, strategy: .iso8601)`. For numbers, use `myNumber.formatted(.number)` or custom format styles.
+- Never use C-style number formatting or legacy `Formatter` subclasses (`DateFormatter`, `NumberFormatter`, `MeasurementFormatter`). Always use the modern `FormatStyle` API: `myDate.formatted(date: .abbreviated, time: .shortened)`, `Date(inputString, strategy: .iso8601)`, `myNumber.formatted(.number)`.
 
 
-## SwiftData instructions
+## Dependencies (PointFree)
 
-If SwiftData is configured to use CloudKit:
+Use the [PointFree `swift-dependencies`](https://github.com/pointfreeco/swift-dependencies) pattern for all services, stores, and stateful objects:
 
-- Never use `@Attribute(.unique)`.
-- Model properties must always either have default values or be marked as optional.
-- All relationships must be marked optional.
+- Define a client struct with closure-based operations.
+- Register it via a `DependencyValues` extension with `DependencyKey`.
+- Inject at call sites with `@Dependency(\.clientName)`.
+
+Never use `static let shared` or module-level globals as the public API. Never propose `.shared` singletons for shared state.
 
 
 ## Project structure
@@ -47,21 +44,12 @@ If SwiftData is configured to use CloudKit:
 - Break different types up into different Swift files rather than placing multiple structs, classes, or enums into a single file.
 - Add code comments and documentation comments as needed.
 - If the project requires secrets such as API keys, never include them in the repository.
-- If the project uses Localizable.xcstrings, prefer to add user-facing strings using symbol keys (e.g. helloWorld) in the string catalog with `extractionState` set to "manual", accessing them via generated symbols such as  `Text(.helloWorld)`. Offer to translate new keys into all languages supported by the project.
+- If the project uses Localizable.xcstrings, prefer to add user-facing strings using symbol keys (e.g. helloWorld) in the string catalog with `extractionState` set to "manual", accessing them via generated symbols such as `Text(.helloWorld)`. Offer to translate new keys into all languages supported by the project.
 
 
 ## PR instructions
 
 - If installed, make sure SwiftLint returns no warnings or errors before committing.
-
-
-## Skills
-
-This project has three skills installed in `.claude/skills/`. Invoke them when relevant:
-
-- **`swift-testing-pro`** — Use when writing, reviewing, or migrating tests. Covers Swift Testing APIs, async tests, XCTest migration, and best practices. Swift Testing does not support UI tests; use XCTest for those.
-- **`swift-concurrency-pro`** — Use when writing or reviewing async/await, actors, task groups, cancellation, async streams, and concurrency diagnostics.
-- **`swiftui-pro`** — Use when writing or reviewing SwiftUI views. Covers deprecated API replacement, data flow, navigation, accessibility, performance, and Human Interface Guidelines compliance.
 
 
 ## Xcode MCP
