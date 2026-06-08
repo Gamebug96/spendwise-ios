@@ -210,7 +210,7 @@ struct ContentView: View {
 
         do {
             let result = try await apiClient.getSummary(userID)
-            store.updateSnapshot(result.budget.toDomain())
+            store.updateSnapshot(result.toDomain())
             if result.budget.lifestyleBudgetDecimal == 0 {
                 showBudgetSetup = true
             }
