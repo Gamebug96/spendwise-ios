@@ -1,17 +1,18 @@
 import AppIntents
 
-struct ExpenseManagerShortcuts: AppShortcutsProvider {
+struct ExpenseShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: LogTransactionIntent(),
             phrases: [
-                "\(.applicationName) expense",
-                "\(.applicationName) new expense",
-                "\(.applicationName) spending",
-                "\(.applicationName) new spending",
+                "Add to \(.applicationName)",
+                "New entry in \(.applicationName)",
+                "\(.applicationName) quick add",
+                "Log \(\.$category) in \(.applicationName)",
+                "\(.applicationName) \(\.$category)",
             ],
             shortTitle: "Add Expense",
-            systemImageName: "dollarsign.circle.fill"
+            systemImageName: "plus.circle.fill"
         )
     }
 }
