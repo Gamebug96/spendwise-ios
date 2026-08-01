@@ -35,13 +35,20 @@ extension BudgetSummaryDTO {
     nonisolated var lifestyleBudgetDecimal: Decimal {
         Decimal(string: lifestyleBudget) ?? 0
     }
+}
 
+extension SummaryResponse {
     nonisolated func toDomain() -> BudgetSnapshot {
-        BudgetSnapshot(
-            lifestyleBudget: Decimal(string: lifestyleBudget) ?? 0,
-            totalSpent: Decimal(string: totalSpent) ?? 0,
-            remainingBudget: Decimal(string: remainingBudget) ?? 0,
-            budgetUsedPercent: Double(budgetUsedPct) ?? 0
+        let isoStrategy = Date.ISO8601FormatStyle().year().month().day()
+        let start = (try? Date(cycle.startDate, strategy: isoStrategy)) ?? .now
+        let end = (try? Date(cycle.endDate, strategy: isoStrategy)) ?? .now
+        return BudgetSnapshot(
+            lifestyleBudget: Decimal(string: budget.lifestyleBudget) ?? 0,
+            totalSpent: Decimal(string: budget.totalSpent) ?? 0,
+            remainingBudget: Decimal(string: budget.remainingBudget) ?? 0,
+            budgetUsedPercent: Double(budget.budgetUsedPct) ?? 0,
+            cycleStart: start,
+            cycleEnd: end
         )
     }
 }

@@ -5,4 +5,6 @@ nonisolated struct BudgetSnapshot: Sendable {
     let totalSpent: Decimal
     let remainingBudget: Decimal
     let budgetUsedPercent: Double
+    let cycleStart: Date
+    let cycleEnd: Date
 }
