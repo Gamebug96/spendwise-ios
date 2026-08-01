@@ -20,7 +20,7 @@ struct ExpenseManagerApp: App {
                 .environment(authStore)
                 .task {
                     await authStore.resolve()
-                    ExpenseManagerShortcuts.updateAppShortcutParameters()
+                    ExpenseShortcuts.updateAppShortcutParameters()
                 }
         }
     }

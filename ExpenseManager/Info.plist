@@ -64,5 +64,22 @@
 		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 	</array>
+    <key>INAlternativeAppNames</key>
+    <array>
+        <dict>
+            <key>INAlternativeAppName</key>
+            <string>Expenses</string>
+        </dict>
+        <dict>
+            <key>INAlternativeAppName</key>
+            <string>Expense Manager</string>
+            <key>INAlternativeAppNamePronunciationHint</key>
+            <string>ex pense man ager</string>
+        </dict>
+        <dict>
+            <key>INAlternativeAppName</key>
+            <string>Ledger</string>
+        </dict>
+    </array>
 </dict>
 </plist>
