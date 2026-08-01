@@ -1,17 +1,23 @@
-//
-//  ExpenseManagerApp.swift
-//  ExpenseManager
-//
-//  Created by Gurditta Singh on 27/04/26.
-//
-
 import SwiftUI
+import AppIntents
+import Dependencies
 
 @main
+@MainActor
 struct ExpenseManagerApp: App {
+    @Dependency(\.transactionStore) var transactionStore
+
+    init() {
+        CategoryPersistence.seedIfNeeded()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(transactionStore)
+                .task {
+                    ExpenseManagerShortcuts.updateAppShortcutParameters()
+                }
         }
     }
 }
