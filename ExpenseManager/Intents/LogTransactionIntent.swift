@@ -11,9 +11,8 @@ struct LogTransactionIntent: AppIntent {
     var category: CategoryEntity
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        CategoryPersistence.save(category.id)
-        let transaction = Transaction(amount: amount, note: category.id)
-        PendingTransactions.enqueue(transaction)
+        currentCategoryClient().save(category.id)
+        currentPendingTransactionsClient().enqueue(Transaction(amount: amount, note: category.id))
         return .result(dialog: IntentDialog("Added \(amount, format: .number) in \(category.id)."))
     }
 }

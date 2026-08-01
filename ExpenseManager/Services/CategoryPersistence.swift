@@ -1,7 +1,7 @@
 import Foundation
 import OSLog
 
-private nonisolated let logger = Logger(subsystem: PendingTransactions.appGroupID, category: "CategoryPersistence")
+private nonisolated let categoryLogger = Logger(subsystem: "group.com.gamebug.expmanager", category: "CategoryPersistence")
 
 /// Persists the list of known categories in the App Group container so both the
 /// main app and the AppIntents background process can read and write it.
@@ -17,15 +17,15 @@ enum CategoryPersistence {
 
     /// Call once at app launch to populate suggestions before the user has any history.
     nonisolated static func seedIfNeeded() {
-        guard let ud = UserDefaults(suiteName: PendingTransactions.appGroupID),
+        guard let ud = UserDefaults(suiteName: "group.com.gamebug.expmanager"),
               !ud.bool(forKey: seededKey) else { return }
         ud.set(defaults, forKey: key)
         ud.set(true, forKey: seededKey)
     }
 
     nonisolated static func loadAll() -> [String] {
-        guard let ud = UserDefaults(suiteName: PendingTransactions.appGroupID) else {
-            logger.error("Failed to open App Group UserDefaults for category load")
+        guard let ud = UserDefaults(suiteName: "group.com.gamebug.expmanager") else {
+            categoryLogger.error("Failed to open App Group UserDefaults for category load")
             return []
         }
         return ud.stringArray(forKey: key) ?? []
@@ -34,7 +34,7 @@ enum CategoryPersistence {
     nonisolated static func save(_ category: String) {
         let normalized = category.trimmingCharacters(in: .whitespaces)
         guard !normalized.isEmpty,
-              let ud = UserDefaults(suiteName: PendingTransactions.appGroupID) else { return }
+              let ud = UserDefaults(suiteName: "group.com.gamebug.expmanager") else { return }
         var known = loadAll()
         guard !known.contains(where: { $0.caseInsensitiveCompare(normalized) == .orderedSame }) else { return }
         known.append(normalized)

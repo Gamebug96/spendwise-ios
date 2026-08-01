@@ -32,4 +32,20 @@ final class TransactionStore {
     func add(_ transaction: Transaction) {
         transactions.insert(transaction, at: 0)
     }
+
+    func updateSnapshot(_ snapshot: BudgetSnapshot) {
+        latestSnapshot = snapshot
+    }
+
+    /// Replaces the transaction list with server state, preserving any in-flight
+    /// optimistic (pending) entries at the top that haven't been confirmed yet.
+    func replaceTransactions(_ serverTransactions: [Transaction]) {
+        let pending = transactions.filter { $0.syncState == .pending }
+        transactions = pending + serverTransactions
+    }
+
+    func reset() {
+        transactions = []
+        latestSnapshot = nil
+    }
 }

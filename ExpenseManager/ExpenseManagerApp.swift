@@ -7,9 +7,10 @@ import Dependencies
 struct ExpenseManagerApp: App {
     @Dependency(\.transactionStore) var transactionStore
     @Dependency(\.authStore) var authStore
+    @Dependency(\.categoryClient) var categoryClient
 
     init() {
-        CategoryPersistence.seedIfNeeded()
+        categoryClient.seedIfNeeded()
     }
 
     var body: some Scene {

@@ -5,10 +5,19 @@ import Observation
 @MainActor
 @Observable
 final class AuthStore {
-    enum Phase: Sendable {
+    enum Phase: Sendable, Equatable {
         case loading
         case authenticated(userID: UUID)
         case failed(Error)
+
+        static func == (lhs: Phase, rhs: Phase) -> Bool {
+            switch (lhs, rhs) {
+            case (.loading, .loading): true
+            case (.authenticated(let a), .authenticated(let b)): a == b
+            case (.failed, .failed): true
+            default: false
+            }
+        }
     }
 
     private(set) var phase: Phase = .loading
@@ -60,8 +69,8 @@ final class AuthStore {
                     email: AuthConfiguration.email,
                     name: AuthConfiguration.displayName,
                     password: AuthConfiguration.password,
-                    lifestyle_budget: AuthConfiguration.lifestyleBudget,
-                    cycle_start_day: AuthConfiguration.cycleStartDay
+                    lifestyleBudget: 0,
+                    cycleStartDay: AuthConfiguration.cycleStartDay
                 )
             )
             _ = keychainClient.saveUserID(newUser.id)
@@ -72,7 +81,9 @@ final class AuthStore {
     }
 
     func signOut() {
+        @Dependency(\.transactionStore) var transactionStore
         keychainClient.deleteUserID()
+        transactionStore.reset()
         phase = .loading
     }
 }

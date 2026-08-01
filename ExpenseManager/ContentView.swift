@@ -7,11 +7,21 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @ObservationIgnored @Dependency(\.transactionClient) private var transactionClient
+    @ObservationIgnored @Dependency(\.apiClient) private var apiClient
+    @ObservationIgnored @Dependency(\.pendingTransactionsClient) private var pendingTransactionsClient
+
+    @State private var isSummaryLoading = false
+    @State private var summaryLoadFailed = false
+    @State private var showBudgetSetup = false
 
     var body: some View {
         NavigationStack {
             Group {
-                if store.transactions.isEmpty && store.latestSnapshot == nil {
+                if isSummaryLoading {
+                    skeletonList
+                } else if summaryLoadFailed {
+                    summaryErrorState
+                } else if store.transactions.isEmpty && store.latestSnapshot == nil {
                     emptyState
                 } else {
                     transactionList
@@ -19,10 +29,24 @@ struct ContentView: View {
             }
             .navigationTitle("Expenses")
         }
-        .task { drain() }
+        .task {
+            async let summary: Void = loadSummary()
+            async let transactions: Void = loadTransactions()
+            _ = await (summary, transactions)
+        }
+        .task(id: authStore.phase) { await drain() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            drain()
+            Task { await drain() }
+        }
+        .sheet(isPresented: $showBudgetSetup) {
+            if case .authenticated(let userID) = authStore.phase {
+                BudgetSetupView(userID: userID) { savedBudget in
+                    showBudgetSetup = false
+                    // Refresh summary so the budget header reflects the new limit.
+                    Task { await loadSummary() }
+                }
+            }
         }
     }
 
@@ -40,6 +64,8 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    // MARK: - Content States
+
     private var transactionList: some View {
         List {
             if let snapshot = store.latestSnapshot {
@@ -49,6 +75,53 @@ struct ContentView: View {
             ForEach(store.transactions) { transaction in
                 transactionRow(transaction)
             }
+        }
+    }
+
+    private var skeletonList: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Remaining Budget")
+                        Spacer()
+                        Text("₹00,000")
+                    }
+                    ProgressView(value: 0.5)
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+
+            ForEach(0 ..< 5, id: \.self) { _ in
+                HStack {
+                    Circle()
+                        .frame(width: 8, height: 8)
+                        .padding(.horizontal, 4)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Loading expense")
+                        Text("Just now")
+                    }
+                    Spacer()
+                    Text("₹0,000")
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .redacted(reason: .placeholder)
+        .allowsHitTesting(false)
+    }
+
+    private var summaryErrorState: some View {
+        ContentUnavailableView {
+            Label("Couldn't Load Budget", systemImage: "wifi.slash")
+        } description: {
+            Text("Check your connection and try again.")
+        } actions: {
+            Button("Retry") {
+                Task { await loadSummary() }
+            }
+            .buttonStyle(.borderedProminent)
         }
     }
 
@@ -127,15 +200,34 @@ struct ContentView: View {
         }
     }
 
-    private func drain() {
-        let pending = PendingTransactions.drainAll()
-        guard !pending.isEmpty else { return }
-        guard case .authenticated(let userID) = authStore.phase else { return }
+    // MARK: - Data Loading
 
-        for transaction in pending {
-            Task {
-                await transactionClient.logTransaction(userID, transaction.amount, transaction.note)
+    private func loadSummary() async {
+        guard case .authenticated(let userID) = authStore.phase else { return }
+        isSummaryLoading = true
+        summaryLoadFailed = false
+        defer { isSummaryLoading = false }
+
+        do {
+            let result = try await apiClient.getSummary(userID)
+            store.updateSnapshot(result.budget.toDomain())
+            if result.budget.lifestyleBudgetDecimal == 0 {
+                showBudgetSetup = true
             }
+        } catch {
+            summaryLoadFailed = true
+        }
+    }
+
+    private func loadTransactions() async {
+        guard case .authenticated(let userID) = authStore.phase else { return }
+        await transactionClient.loadTransactions(userID)
+    }
+
+    private func drain() async {
+        guard case .authenticated(let userID) = authStore.phase else { return }
+        while let transaction = pendingTransactionsClient.dequeueFirst() {
+            await transactionClient.logTransaction(userID, transaction.amount, transaction.note)
         }
     }
 }

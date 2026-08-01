@@ -1,4 +1,5 @@
 import AppIntents
+import Dependencies
 import Foundation
 
 /// An open-ended category value that Siri can suggest from history or accept as free-form input.
@@ -26,7 +27,7 @@ struct CategoryQuery: EntityQuery, EntityStringQuery {
         // Return all suggestions on empty input rather than nothing, so Siri
         // always has options to present instead of failing resolution.
         guard !trimmed.isEmpty else { return try await suggestedEntities() }
-        let known = CategoryPersistence.loadAll()
+        let known = currentCategoryClient().loadAll()
         let matches = known.filter { $0.localizedStandardContains(trimmed) }
         var results = matches.map { CategoryEntity(id: $0) }
         // Always prepend the spoken value itself so any new category is valid.
@@ -38,6 +39,6 @@ struct CategoryQuery: EntityQuery, EntityStringQuery {
 
     /// Shown before the user starts typing — returns all previously used categories.
     func suggestedEntities() async throws -> [CategoryEntity] {
-        CategoryPersistence.loadAll().map { CategoryEntity(id: $0) }
+        currentCategoryClient().loadAll().map { CategoryEntity(id: $0) }
     }
 }

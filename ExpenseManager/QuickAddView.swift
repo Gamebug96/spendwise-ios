@@ -6,6 +6,7 @@ struct QuickAddView: View {
     @Environment(AuthStore.self) private var authStore
 
     @ObservationIgnored @Dependency(\.transactionClient) private var transactionClient
+    @ObservationIgnored @Dependency(\.categoryClient) private var categoryClient
 
     @State private var amountText = ""
     @State private var selectedCategory = ""
@@ -51,7 +52,7 @@ struct QuickAddView: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .onAppear {
-            categories = CategoryPersistence.loadAll()
+            categories = categoryClient.loadAll()
             selectedCategory = categories.first ?? ""
             amountFocused = true
         }
@@ -166,7 +167,7 @@ struct QuickAddView: View {
         guard let amount = parsedAmount, !effectiveCategory.isEmpty else { return }
         guard case .authenticated(let userID) = authStore.phase else { return }
 
-        CategoryPersistence.save(effectiveCategory)
+        categoryClient.save(effectiveCategory)
 
         Task {
             await transactionClient.logTransaction(userID, amount, effectiveCategory)

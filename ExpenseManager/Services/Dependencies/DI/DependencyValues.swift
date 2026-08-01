@@ -1,13 +1,39 @@
 import Dependencies
 
-private nonisolated let _liveTransactionStore = TransactionStore()
-private nonisolated let _liveAuthStore = AuthStore()
-
 // Free function so AppIntent files can resolve the client without triggering an AppIntentsMacros compiler crash.
 // TODO: Remove once the AppIntentsMacros crash is fixed in a future Xcode/Swift release.
 nonisolated func currentTransactionClient() -> TransactionClient {
     @Dependency(\.transactionClient) var client
     return client
+}
+
+private enum TransactionStoreKey: DependencyKey {
+    nonisolated static var liveValue: TransactionStore { _sharedTransactionStore }
+    nonisolated static var testValue: TransactionStore { TransactionStore() }
+}
+
+private enum AuthStoreKey: DependencyKey {
+    nonisolated static var liveValue: AuthStore { _sharedAuthStore }
+    nonisolated static var testValue: AuthStore { AuthStore() }
+}
+
+private nonisolated let _sharedTransactionStore = TransactionStore()
+private nonisolated let _sharedAuthStore = AuthStore()
+
+private enum TransactionClientKey: DependencyKey {
+    nonisolated static var liveValue: TransactionClient {
+        @Dependency(\.apiClient) var apiClient
+        @Dependency(\.transactionStore) var transactionStore
+        return .live(apiClient: apiClient, store: transactionStore)
+    }
+
+    nonisolated static var testValue: TransactionClient {
+        TransactionClient(
+            loadTransactions: unimplemented("TransactionClient.loadTransactions"),
+            logTransaction: unimplemented("TransactionClient.logTransaction"),
+            retryTransaction: unimplemented("TransactionClient.retryTransaction")
+        )
+    }
 }
 
 extension DependencyValues {
@@ -17,24 +43,12 @@ extension DependencyValues {
     }
 
     nonisolated var transactionStore: TransactionStore {
-        _liveTransactionStore
+        get { self[TransactionStoreKey.self] }
+        set { self[TransactionStoreKey.self] = newValue }
     }
 
     nonisolated var authStore: AuthStore {
-        _liveAuthStore
-    }
-}
-
-private enum TransactionClientKey: DependencyKey {
-    nonisolated static var liveValue: TransactionClient {
-        @Dependency(\.apiClient) var apiClient
-        return .live(apiClient: apiClient, store: _liveTransactionStore)
-    }
-
-    nonisolated static var testValue: TransactionClient {
-        TransactionClient(
-            logTransaction: unimplemented("TransactionClient.logTransaction"),
-            retryTransaction: unimplemented("TransactionClient.retryTransaction")
-        )
+        get { self[AuthStoreKey.self] }
+        set { self[AuthStoreKey.self] = newValue }
     }
 }
