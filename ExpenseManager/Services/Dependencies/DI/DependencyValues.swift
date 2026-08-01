@@ -2,6 +2,7 @@ import Dependencies
 
 // Owned by the DI container; never exposed as .shared
 private nonisolated let _liveTransactionStore = TransactionStore()
+private nonisolated let _liveAuthStore = AuthStore()
 
 // Free function so AppIntent files can resolve the client without triggering an AppIntentsMacros compiler crash.
 // TODO: Remove once the AppIntentsMacros crash is fixed in a future Xcode/Swift release.
@@ -19,6 +20,10 @@ extension DependencyValues {
     nonisolated var transactionStore: TransactionStore {
         _liveTransactionStore
     }
+
+    nonisolated var authStore: AuthStore {
+        _liveAuthStore
+    }
 }
 
 private enum TransactionClientKey: DependencyKey {
@@ -26,6 +31,8 @@ private enum TransactionClientKey: DependencyKey {
         .live(store: _liveTransactionStore)
     }
 
+    // Override in tests via withDependencies(\.transactionClient) { $0.transactionClient = … }
+    // to capture or assert on added transactions.
     nonisolated static var testValue: TransactionClient {
         TransactionClient(add: { _ in })
     }

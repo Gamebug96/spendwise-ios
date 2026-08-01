@@ -6,6 +6,7 @@ import Dependencies
 @MainActor
 struct ExpenseManagerApp: App {
     @Dependency(\.transactionStore) var transactionStore
+    @Dependency(\.authStore) var authStore
 
     init() {
         CategoryPersistence.seedIfNeeded()
@@ -13,9 +14,11 @@ struct ExpenseManagerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
                 .environment(transactionStore)
+                .environment(authStore)
                 .task {
+                    await authStore.resolve()
                     ExpenseManagerShortcuts.updateAppShortcutParameters()
                 }
         }
