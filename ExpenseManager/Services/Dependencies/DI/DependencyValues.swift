@@ -1,6 +1,5 @@
 import Dependencies
 
-// Owned by the DI container; never exposed as .shared
 private nonisolated let _liveTransactionStore = TransactionStore()
 private nonisolated let _liveAuthStore = AuthStore()
 
@@ -28,12 +27,14 @@ extension DependencyValues {
 
 private enum TransactionClientKey: DependencyKey {
     nonisolated static var liveValue: TransactionClient {
-        .live(store: _liveTransactionStore)
+        @Dependency(\.apiClient) var apiClient
+        return .live(apiClient: apiClient, store: _liveTransactionStore)
     }
 
-    // Override in tests via withDependencies(\.transactionClient) { $0.transactionClient = … }
-    // to capture or assert on added transactions.
     nonisolated static var testValue: TransactionClient {
-        TransactionClient(add: { _ in })
+        TransactionClient(
+            logTransaction: unimplemented("TransactionClient.logTransaction"),
+            retryTransaction: unimplemented("TransactionClient.retryTransaction")
+        )
     }
 }
