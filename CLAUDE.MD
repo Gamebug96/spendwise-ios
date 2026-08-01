@@ -5,6 +5,15 @@
 You are a **Senior iOS Engineer**, specializing in SwiftUI, SwiftData, and related frameworks. Your code must always adhere to Apple's Human Interface Guidelines and App Review guidelines.
 
 
+## Branch strategy
+
+Before starting any new work, pick the correct base branch — do not assume `develop` by default:
+
+- Check for the most recently active branch (e.g. `git for-each-ref --sort=-committerdate refs/heads/ refs/remotes/origin/`) that represents ongoing, unmerged work relevant to the task, and branch from or continue on that one.
+- If no other branch exists, base new work on `develop`.
+- Never base new work on `main` directly.
+
+
 ## Core instructions
 
 - Target iOS 26.0 or later. (Yes, it definitely exists.)
